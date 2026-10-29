@@ -40,7 +40,6 @@
   --menu-bg:       rgba(7,8,13,0.97);
   --terminal-bg:   rgba(13,15,24,0.65);
   --shadow-strong: rgba(0,0,0,0.6);
-  --btn-text:      #04120f;
   --cyan-2:        #6be3d4;
   color-scheme:    dark;
 
@@ -73,6 +72,13 @@
   --cyan-glow-edge:color-mix(in srgb, var(--cyan) 65%, transparent);
   --cyan-glow-hi:  color-mix(in srgb, var(--cyan) 30%, transparent);
   --cyan-glow-lo:  color-mix(in srgb, var(--cyan) 12%, transparent);
+
+  /* brand gradient: Cerulean Blue -> Neon Rose */
+  --grad:          linear-gradient(120deg, var(--cyan), var(--violet));
+  /* deeper shades so white button text stays readable */
+  --grad-btn:      linear-gradient(120deg, #0a7f75, #6a3fd8);
+  /* cards get a faint blue tint in the top-left corner */
+  --card-bg:       linear-gradient(160deg, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 60%), var(--surface);
 }
 
 /* =========================================================
@@ -92,7 +98,6 @@
   --header-bg:     rgba(255,255,255,0.72);
   --menu-bg:       #ffffff;
   --shadow-strong: rgba(30,40,80,0.16);
-  --btn-text:      #ffffff;
   --cyan-2:        #0b8a7f;
 
   /* Accents darkened so they stay readable as text on a light page */
@@ -411,6 +416,9 @@ p{ margin:0; }
   opacity:0.8;
   animation:radar-ping 2.4s ease-out infinite;
 }
+@keyframes grad-shift{
+  to{ background-position:200% center; }
+}
 @keyframes radar-ping{
   0%{ transform:scale(0.5); opacity:0.7; }
   100%{ transform:scale(2.6); opacity:0; }
@@ -437,7 +445,9 @@ p{ margin:0; }
 }
 .hero-title-name{
   color:var(--text);
-  background:linear-gradient(100deg, var(--text) 40%, var(--cyan) 70%, var(--violet) 100%);
+  background:linear-gradient(100deg, var(--cyan), var(--violet), var(--cyan));
+  background-size:200% auto;
+  animation:grad-shift 6s linear infinite;
   -webkit-background-clip:text;
   background-clip:text;
   -webkit-text-fill-color:transparent;
@@ -469,13 +479,26 @@ p{ margin:0; }
   transition:transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
 }
 .btn--primary{
-  color:var(--btn-text);
-  background:linear-gradient(135deg, var(--cyan), var(--cyan-2));
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--cyan) 40%, transparent), 0 12px 30px -10px color-mix(in srgb, var(--cyan) 55%, transparent);
+  color:#ffffff;
+  background:var(--grad-btn);
+  box-shadow:0 12px 30px -10px color-mix(in srgb, var(--violet) 55%, transparent);
 }
+.btn--primary{
+  position:relative;
+  overflow:hidden;
+}
+.btn--primary::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+  translate:-100% 0;
+  transition:translate .7s var(--ease);
+}
+.btn--primary:hover::after{ translate:100% 0; }
 .btn--primary:hover{
   transform:translateY(-2px);
-  box-shadow:0 0 0 1px var(--cyan-glow-edge), 0 18px 44px -10px color-mix(in srgb, var(--cyan) 50%, transparent);
+  box-shadow:0 18px 44px -10px color-mix(in srgb, var(--violet) 65%, transparent);
 }
 .btn--ghost{
   color:var(--text);
@@ -630,7 +653,7 @@ p{ margin:0; }
   padding:1.75rem 1.5rem;
   border:1px solid var(--border);
   border-radius:var(--radius-lg);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
   text-align:left;
@@ -648,8 +671,11 @@ p{ margin:0; }
   font-family:var(--font-head);
   font-size:clamp(2.2rem, 5vw, 3rem);
   font-weight:700;
-  color:var(--text);
   line-height:1;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
 }
 .stat-card:nth-child(1) .stat-number{ text-shadow:0 0 24px var(--cyan-soft); }
 .stat-card:nth-child(2) .stat-number{ text-shadow:0 0 24px var(--violet-soft); }
@@ -742,10 +768,15 @@ p{ margin:0; }
 
 .section-head{ max-width:100%; width:100%; margin-bottom:clamp(2.25rem,5vw,3.5rem); }
 .section-tag{
+  display:inline-block;
   font-family:var(--font-mono);
   font-size:0.8rem;
   color:var(--cyan);
-  margin-bottom:0.75rem;
+  padding:5px 12px;
+  border:1px solid color-mix(in srgb, var(--cyan) 30%, transparent);
+  border-radius:999px;
+  background:var(--cyan-soft);
+  margin-bottom:1rem;
 }
 .section-title{
   font-size:clamp(1.6rem, 3.4vw, 2.35rem);
@@ -753,6 +784,19 @@ p{ margin:0; }
   color:var(--text);
   line-height:1.3;
 }
+.section-title::after{
+  content:'';
+  display:block;
+  width:56px;
+  height:3px;
+  margin-top:1rem;
+  border-radius:3px;
+  background:var(--grad);
+}
+.contact-head .section-title::after{ margin-left:auto; margin-right:auto; }
+.reveal .section-title::after{ transform:scaleX(0); transform-origin:left; }
+.contact-head.reveal .section-title::after{ transform-origin:center; }
+.reveal.is-visible .section-title::after{ transform:scaleX(1); transition:transform .8s var(--ease) .3s; }
 .section-sub{
   margin-top:0.85rem;
   max-width:38rem;
@@ -809,13 +853,32 @@ p{ margin:0; }
   padding:0 0 0 28px;
   list-style:none;
 }
+/* The line: a faint track, filled with the brand gradient down to
+   --progress (0 → 1), which script.js sets as the page scrolls.
+   ::after is the glowing dot riding the tip of the fill. */
 .timeline::before{
   content:'';
   position:absolute;
-  left:5px; top:6px; bottom:6px;
-  width:1px;
-  background:linear-gradient(var(--cyan), var(--violet));
-  opacity:0.5;
+  left:4.5px; top:6px; bottom:6px;
+  width:2px;
+  border-radius:2px;
+  background:
+    linear-gradient(var(--cyan), var(--violet)) top / 100% calc(var(--progress, 0) * 100%) no-repeat,
+    var(--border-hi);
+}
+.timeline::after{
+  content:'';
+  position:absolute;
+  left:5.5px;
+  top:calc(6px + (100% - 12px) * var(--progress, 0));
+  width:13px; height:13px;
+  border-radius:50%;
+  translate:-50% -50%;
+  background:var(--violet);
+  border:2px solid var(--bg);
+  box-shadow:0 0 0 3px var(--violet-soft), 0 0 16px 4px var(--violet);
+  pointer-events:none;
+  z-index:1;
 }
 .timeline-item{
   position:relative;
@@ -830,6 +893,13 @@ p{ margin:0; }
   background:var(--bg);
   border:2px solid var(--cyan);
   box-shadow:0 0 0 4px color-mix(in srgb, var(--cyan) 8%, transparent);
+  transition:background .35s var(--ease), box-shadow .35s var(--ease), scale .35s var(--ease);
+}
+/* lit up once the travelling dot has passed it */
+.timeline-item.is-passed .timeline-node{
+  background:var(--cyan);
+  scale:1.15;
+  box-shadow:0 0 0 4px var(--cyan-soft), 0 0 12px 2px var(--cyan);
 }
 .timeline-item--current .timeline-node{
   border-color:var(--violet);
@@ -840,12 +910,14 @@ p{ margin:0; }
   padding:1.5rem 1.75rem;
   border:1px solid var(--border);
   border-radius:var(--radius-md);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
-  transition:border-color .3s var(--ease);
+  transition:border-color .3s var(--ease), box-shadow .3s var(--ease), translate .3s var(--ease);
 }
+.timeline-item.is-passed .timeline-card{ border-color:color-mix(in srgb, var(--cyan) 35%, var(--border)); }
 .timeline-card:hover{
+  translate:4px 0;
   border-color:var(--cyan);
   box-shadow:
     0 0 0 1px var(--cyan-glow-edge),
@@ -875,6 +947,47 @@ p{ margin:0; }
 }
 
 /* =========================================================
+   Running border (education + service cards)
+   A short cyan → violet arc travels round the card's edge.
+   @property lets the browser animate the conic-gradient angle;
+   browsers without it just show a still arc.
+========================================================= */
+@property --border-angle{
+  syntax:'<angle>';
+  inherits:false;
+  initial-value:0deg;
+}
+.education-card,
+.service-card{ position:relative; }
+.education-card::before,
+.service-card::before{
+  content:'';
+  position:absolute;
+  inset:-1px;
+  padding:1.5px;
+  border-radius:inherit;
+  background:conic-gradient(from var(--border-angle), transparent 0deg 240deg, var(--cyan) 300deg, var(--violet) 350deg, transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:0.7;
+  pointer-events:none;
+  animation:border-run 5s linear infinite;
+  transition:opacity .3s var(--ease);
+}
+.education-card::before{ left:-2px; } /* sits over the 2px left accent */
+.education-card:hover::before,
+.service-card:hover::before{ opacity:1; animation-duration:2.5s; }
+/* offset each card so they don't all spin in sync */
+.education-card:nth-child(2)::before,
+.service-card:nth-child(2)::before{ animation-delay:-1.25s; }
+.service-card:nth-child(3)::before{ animation-delay:-2.5s; }
+.service-card:nth-child(4)::before{ animation-delay:-3.75s; }
+@keyframes border-run{
+  to{ --border-angle:360deg; }
+}
+
+/* =========================================================
    Education
 ========================================================= */
 .education-grid{
@@ -887,7 +1000,7 @@ p{ margin:0; }
   border:1px solid var(--border);
   border-left:2px solid var(--cyan);
   border-radius:var(--radius-md);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
   transition:border-color .3s var(--ease), box-shadow .3s var(--ease);
@@ -956,7 +1069,7 @@ p{ margin:0; }
   padding:2rem 1.6rem;
   border:1px solid var(--border);
   border-radius:var(--radius-lg);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
   transition:border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease);
@@ -983,8 +1096,15 @@ p{ margin:0; }
   border:1px solid var(--border-hi);
   color:var(--cyan);
   margin-bottom:1.25rem;
+  transition:scale .35s var(--ease), rotate .35s var(--ease), border-color .35s var(--ease), background .35s var(--ease);
 }
 .service-icon svg{ width:22px; height:22px; }
+.service-card:hover .service-icon{
+  scale:1.12;
+  rotate:-8deg;
+  border-color:currentColor;
+  background:color-mix(in srgb, currentColor 12%, transparent);
+}
 .service-card:nth-child(2n) .service-icon{ color:var(--violet); }
 .service-title{
   font-size:1.08rem;
@@ -1060,7 +1180,7 @@ p{ margin:0; }
   padding:2rem 1.75rem;
   border:1px solid var(--border);
   border-radius:var(--radius-lg);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
   transition:border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease);
@@ -1159,7 +1279,7 @@ p{ margin:0; }
   padding:2rem 1.5rem;
   border:1px solid var(--border);
   border-radius:var(--radius-lg);
-  background:var(--surface);
+  background:var(--card-bg);
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
   transition:border-color .25s var(--ease), box-shadow .25s var(--ease), transform .25s var(--ease);

@@ -18,6 +18,7 @@
      5. Mobile nav toggle             → reads #nav-toggle / #main-nav
      6. Scroll-to-top button          → reads #scroll-top
      7. Scroll-reveal animations      → fades in cards, headings, text
+     7.5 Timeline scroll progress     → reads .timeline / .timeline-item
      8. Boot everything once the DOM is ready
 ===================================================================== */
 
@@ -620,6 +621,46 @@
   }
 
   /* ===================================================================
+     7.5 TIMELINE SCROLL PROGRESS
+     A glowing dot travels down the experience line as the visitor
+     scrolls; the line fills in behind it and each job's circle lights
+     up (.is-passed) once the dot reaches it. The dot sits at the
+     vertical middle of the screen. Styles: .timeline::before/::after
+     in style.css.
+  =================================================================== */
+  function initTimelineProgress() {
+    const timeline = document.querySelector('.timeline');
+    if (!timeline) return;
+
+    const items = timeline.querySelectorAll('.timeline-item');
+    let ticking = false;
+
+    function update() {
+      ticking = false;
+      const trigger = window.innerHeight * 0.5;
+      const rect = timeline.getBoundingClientRect();
+      const p = Math.min(Math.max((trigger - rect.top) / rect.height, 0), 1);
+      timeline.style.setProperty('--progress', p.toFixed(4));
+
+      items.forEach((item) => {
+        const node = item.querySelector('.timeline-node');
+        if (!node) return;
+        item.classList.toggle('is-passed', node.getBoundingClientRect().top <= trigger);
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  /* ===================================================================
      8. BOOT
      Run everything once the DOM is ready. Because this script is
      loaded at the end of <body> in index.html, the DOM is usually
@@ -636,6 +677,7 @@
     initMobileNavToggle();
     initScrollTopButton();
     initScrollReveal();
+    initTimelineProgress();
   }
 
   if (document.readyState === 'loading') {
