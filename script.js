@@ -2,23 +2,18 @@
    AKASH BAMBHANIYA — PORTFOLIO
    script.js — pure vanilla JS, no dependencies.
 
-   This file is self-contained: the particle canvas and the cursor
-   glow are both created here in JS (they don't need to exist in
-   index.html already). Everything else hooks into elements that
-   already exist in index.html — each section below says which ones.
+   Everything here hooks into elements that already exist in
+   index.html — each section below says which ones.
 
    Sections:
      0. Shared settings (things every feature below checks first)
      0.5 Dynamic years of experience → reads [data-dynamic="exp-years-…"]
          (also fills the footer year from [data-dynamic="year"])
-     1. Ambient particle network      → creates its own <canvas>
-     2. Custom cursor glow            → creates its own <div>
      3. Animated stat counters        → reads .stat-number in index.html
      4. Smooth-scroll nav + active link → reads .nav-link / #main-nav
      5. Mobile nav toggle             → reads #nav-toggle / #main-nav
      6. Scroll-to-top button          → reads #scroll-top
      7. Scroll-reveal animations      → fades in cards, headings, text
-     7.5 Timeline scroll progress     → reads .timeline / .timeline-item
      8. Boot everything once the DOM is ready
 ===================================================================== */
 
@@ -27,20 +22,12 @@
 
   /* ===================================================================
      0. SHARED SETTINGS
-     Every animated feature checks these two flags first, so a user
-     who has asked their OS for reduced motion, or is on a touch
-     phone, gets a calmer / lighter site instead of the full effect.
+     Every animated feature checks this flag first, so a user who has
+     asked their OS for reduced motion gets a static site.
   =================================================================== */
   const prefersReducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   ).matches;
-
-  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
-
-  // "Desktop" here means: has a mouse AND has room for the effect to
-  // matter. Below this, the particle network still runs, just lighter
-  // and without mouse interaction (see PARTICLE_COUNT below).
-  const isDesktopViewport = !isTouchDevice && window.innerWidth > 768;
 
   /* ===================================================================
      0.5 DYNAMIC YEARS OF EXPERIENCE
@@ -104,257 +91,6 @@
     document.querySelectorAll('[data-dynamic="year"]').forEach((el) => {
       el.textContent = String(new Date().getFullYear());
     });
-  }
-
-  /* A tiny stylesheet the script injects itself, so this JS file can
-     be dropped onto the page without also editing style.css. It only
-     styles the two elements this script creates (the canvas and the
-     cursor glow) plus the ".active" state for nav links. */
-  function injectRuntimeStyles() {
-    const style = document.createElement('style');
-    style.textContent = `
-      #particle-canvas {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-      }
-      #cursor-glow {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 280px;
-        height: 280px;
-        margin-left: -140px;
-        margin-top: -140px;
-        border-radius: 50%;
-        z-index: 5;
-        pointer-events: none;
-        background: radial-gradient(
-          circle,
-          rgba(53, 230, 209, 0.10) 0%,
-          rgba(155, 107, 255, 0.06) 45%,
-          transparent 72%
-        );
-        transform: translate3d(-999px, -999px, 0);
-        will-change: transform;
-      }
-      .nav-link.active { color: var(--text, #eef1f8); }
-      .nav-link.active::after { width: 100%; }
-    `;
-    document.head.appendChild(style);
-  }
-
-  /* ===================================================================
-     1. AMBIENT PARTICLE NETWORK
-     Draws drifting dots on a full-screen <canvas>, connects nearby
-     dots with faint lines, and lets the mouse gently "push" nearby
-     dots on desktop. Mobile gets far fewer particles and no mouse
-     interaction at all, which is what keeps it from lagging there.
-  =================================================================== */
-  function initParticleNetwork() {
-    if (prefersReducedMotion) return; // respect the OS-level setting entirely
-
-    const canvas = document.createElement('canvas');
-    canvas.id = 'particle-canvas';
-
-    // Slot the canvas in right after the existing .bg-layer div (see
-    // index.html) so it sits visually with the other background
-    // decoration, behind every real content section.
-    const bgLayer = document.querySelector('.bg-layer');
-    if (bgLayer) {
-      bgLayer.insertAdjacentElement('afterend', canvas);
-    } else {
-      document.body.prepend(canvas);
-    }
-
-    const ctx = canvas.getContext('2d');
-
-    let width = 0;
-    let height = 0;
-    let particles = [];
-    let rafId = null;
-
-    const mouse = { x: 0, y: 0, active: false };
-
-    // Fewer particles + no lines to the mouse on phones/tablets —
-    // this is the main lever for "smooth on desktop, light on mobile".
-    const PARTICLE_COUNT = isDesktopViewport ? 70 : 26;
-    const LINK_DISTANCE = isDesktopViewport ? 140 : 100;
-    const MOUSE_RADIUS = 160;
-    const MAX_SPEED = 0.6;
-
-    function resizeCanvas() {
-      // Cap devicePixelRatio at 2 — a 3x-density phone screen doesn't
-      // need 3x the pixels redrawn every frame to look sharp.
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = width + 'px';
-      canvas.style.height = height + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function createParticles() {
-      particles = Array.from({ length: PARTICLE_COUNT }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
-      }));
-    }
-
-    function drawFrame() {
-      ctx.clearRect(0, 0, width, height);
-      // Re-read each frame so the dots follow the theme toggle instantly.
-      const isLight = document.documentElement.dataset.theme === 'light';
-
-      // --- move + draw each dot ---
-      for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // bounce softly off the edges of the screen
-        if (p.x <= 0 || p.x >= width) p.vx *= -1;
-        if (p.y <= 0 || p.y >= height) p.vy *= -1;
-
-        // gently steer away from the mouse — the "reacts softly" part.
-        // Only active on desktop; mouse.active never becomes true on touch.
-        if (mouse.active) {
-          const dx = p.x - mouse.x;
-          const dy = p.y - mouse.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          if (dist < MOUSE_RADIUS) {
-            const force = (1 - dist / MOUSE_RADIUS) * 0.03;
-            p.vx += (dx / dist) * force;
-            p.vy += (dy / dist) * force;
-          }
-        }
-
-        // clamp speed so particles never drift to a stop or fly off
-        const speed = Math.hypot(p.vx, p.vy);
-        if (speed > MAX_SPEED) {
-          p.vx = (p.vx / speed) * MAX_SPEED;
-          p.vy = (p.vy / speed) * MAX_SPEED;
-        }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
-        ctx.fillStyle = isLight
-          ? 'rgba(10, 127, 117, 0.5)' // light-theme --cyan
-          : 'rgba(53, 230, 209, 0.55)'; // dark-theme --cyan
-        ctx.fill();
-      }
-
-      // --- connect nearby dots with a faint line ---
-      // This is the only O(n²) part of the script; with the particle
-      // counts above (26–70) that's at most a few thousand cheap
-      // distance checks per frame, which is trivial for the browser.
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < LINK_DISTANCE) {
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(${isLight ? '106, 63, 216' : '155, 107, 255'}, ${
-              0.16 * (1 - dist / LINK_DISTANCE)
-            })`; // matches --violet in each theme
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      }
-
-      rafId = requestAnimationFrame(drawFrame);
-    }
-
-    // Track the mouse only on desktop — on touch devices this listener
-    // still exists in the browser but mouse.active simply never flips
-    // to true, so the "push" effect never runs.
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        if (!isDesktopViewport) return;
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.active = true;
-      },
-      { passive: true }
-    );
-
-    window.addEventListener('mouseout', () => {
-      mouse.active = false;
-    });
-
-    // Pause the animation loop when the tab is hidden — saves battery
-    // and avoids a big janky "catch-up" frame when the user comes back.
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        cancelAnimationFrame(rafId);
-      } else {
-        rafId = requestAnimationFrame(drawFrame);
-      }
-    });
-
-    // Debounce resize so dragging a window edge doesn't rebuild the
-    // whole particle list 60 times a second.
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        resizeCanvas();
-        createParticles();
-      }, 200);
-    });
-
-    resizeCanvas();
-    createParticles();
-    rafId = requestAnimationFrame(drawFrame);
-  }
-
-  /* ===================================================================
-     2. CUSTOM CURSOR GLOW
-     A soft blurred circle that trails the real cursor with a little
-     lag (lerp), instead of snapping to it exactly — that lag is what
-     makes it feel like a glow instead of a UI element. Skipped
-     entirely on touch devices, since there's no cursor to follow.
-  =================================================================== */
-  function initCursorGlow() {
-    if (prefersReducedMotion || isTouchDevice) return;
-
-    const glow = document.createElement('div');
-    glow.id = 'cursor-glow';
-    document.body.appendChild(glow);
-
-    let targetX = window.innerWidth / 2;
-    let targetY = window.innerHeight / 2;
-    let currentX = targetX;
-    let currentY = targetY;
-
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        targetX = e.clientX;
-        targetY = e.clientY;
-      },
-      { passive: true }
-    );
-
-    function render() {
-      // Move 12% of the remaining distance toward the cursor each
-      // frame — a simple lerp that produces a smooth trailing motion.
-      currentX += (targetX - currentX) * 0.12;
-      currentY += (targetY - currentY) * 0.12;
-      glow.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
-      requestAnimationFrame(render);
-    }
-    requestAnimationFrame(render);
   }
 
   /* ===================================================================
@@ -559,9 +295,9 @@
 
   /* ===================================================================
      7. SCROLL-REVEAL ANIMATIONS
-     Fades each block in and slides it up 30px the first time it
+     Fades each block in and slides it up 8px the first time it
      scrolls into view (CSS lives at the end of style.css). Elements
-     that enter the viewport together are staggered 0.1s apart.
+     that enter the viewport together are staggered 50ms apart.
      Reveals once only, then strips its own classes so the element's
      normal hover styles work again. Skipped entirely for visitors who
      prefer reduced motion, and content stays visible if JS is off,
@@ -570,20 +306,18 @@
   const REVEAL_SELECTORS = [
     '.stat-card',
     '.section-head',
-    '.about-text',
-    '.about-list-item',
+    '.about-body',
     '.timeline-item',
     '.education-card',
     '.service-card',
-    '.chip',
+    '.stack-groups',
     '.testimonial-card',
-    '.contact-card',
-    '.contact-socials',
+    '.contact-cards',
   ].join(',');
 
-  const REVEAL_DURATION_MS = 600;
-  const REVEAL_STAGGER_MS = 100;
-  const REVEAL_MAX_DELAY_MS = 600; // so a long row of chips doesn't crawl in
+  const REVEAL_DURATION_MS = 400;
+  const REVEAL_STAGGER_MS = 50;
+  const REVEAL_MAX_DELAY_MS = 250; // at most ~six staggered items
 
   function initScrollReveal() {
     if (prefersReducedMotion || !('IntersectionObserver' in window)) return;
@@ -621,46 +355,6 @@
   }
 
   /* ===================================================================
-     7.5 TIMELINE SCROLL PROGRESS
-     A glowing dot travels down the experience line as the visitor
-     scrolls; the line fills in behind it and each job's circle lights
-     up (.is-passed) once the dot reaches it. The dot sits at the
-     vertical middle of the screen. Styles: .timeline::before/::after
-     in style.css.
-  =================================================================== */
-  function initTimelineProgress() {
-    const timeline = document.querySelector('.timeline');
-    if (!timeline) return;
-
-    const items = timeline.querySelectorAll('.timeline-item');
-    let ticking = false;
-
-    function update() {
-      ticking = false;
-      const trigger = window.innerHeight * 0.5;
-      const rect = timeline.getBoundingClientRect();
-      const p = Math.min(Math.max((trigger - rect.top) / rect.height, 0), 1);
-      timeline.style.setProperty('--progress', p.toFixed(4));
-
-      items.forEach((item) => {
-        const node = item.querySelector('.timeline-node');
-        if (!node) return;
-        item.classList.toggle('is-passed', node.getBoundingClientRect().top <= trigger);
-      });
-    }
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(update);
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    update();
-  }
-
-  /* ===================================================================
      8. BOOT
      Run everything once the DOM is ready. Because this script is
      loaded at the end of <body> in index.html, the DOM is usually
@@ -668,16 +362,12 @@
      keeps it safe if it's ever moved into <head> instead.
   =================================================================== */
   function init() {
-    injectRuntimeStyles();
     initExperienceYears();
-    initParticleNetwork();
-    initCursorGlow();
     initStatCounters();
     initSmoothScrollNav();
     initMobileNavToggle();
     initScrollTopButton();
     initScrollReveal();
-    initTimelineProgress();
   }
 
   if (document.readyState === 'loading') {

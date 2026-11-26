@@ -6,7 +6,7 @@
 
   var KEY = 'theme';
   var root = document.documentElement;
-  var THEME_COLOR = { dark: '#07080d', light: '#f4f6fb' };
+  var THEME_COLOR = { dark: '#0b0d14', light: '#f5f7fa' };
 
   function saved() {
     try {
